@@ -18,6 +18,12 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ViewTreeObserver;
+import android.view.animation.AlphaAnimation;
+import android.view.animation.Animation;
+import android.widget.ImageView;
+import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -56,6 +62,30 @@ public class MainActivity extends Activity {
     private PermissionRequest pendingPermission;
     private String failedUrl;
     private boolean hasError;
+    private LinearLayout bottomBar;
+    private FrameLayout splash;
+    private boolean splashGone;
+    private boolean adminMode;
+    private float pullY = -1;
+    private final android.os.Handler ui = new android.os.Handler();
+
+    private static final int C_BAR = 0xFF111827, C_ON = 0xFF8B5CF6, C_OFF = 0xFF94A3B8;
+
+    /* label, icon, url, path prefix used to mark the tab as active */
+    private static final Object[][] STORE_TABS = {
+            {"Home", R.drawable.ic_home, "/", "/"},
+            {"Search", R.drawable.ic_search, "/search.html", "/search"},
+            {"Deals", R.drawable.ic_deals, "/deal.html", "/deal"},
+            {"Chat", R.drawable.ic_chat, "/messages.html", "/messages"},
+            {"Admin", R.drawable.ic_admin, "/admin/dashboard", "/admin"}
+    };
+    private static final Object[][] ADMIN_TABS = {
+            {"Dashboard", R.drawable.ic_dash, "/admin/dashboard", "/admin/dashboard"},
+            {"Orders", R.drawable.ic_orders, "/admin/orders", "/admin/orders"},
+            {"Products", R.drawable.ic_box, "/admin/products", "/admin/products"},
+            {"Messages", R.drawable.ic_chat, "/admin/messages", "/admin/messages"},
+            {"Store", R.drawable.ic_store, "/", "/"}
+    };
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
@@ -66,8 +96,25 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
 
+        getWindow().setStatusBarColor(0xFF0F172A);
+        getWindow().setNavigationBarColor(C_BAR);
+
+        FrameLayout outer = new FrameLayout(this);
+        outer.setBackgroundColor(0xFF0F172A);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        outer.addView(col, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xFF0F172A);
+        col.addView(root, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        bottomBar = new LinearLayout(this);
+        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
+        bottomBar.setBackgroundColor(C_BAR);
+        bottomBar.setElevation(dp(8));
+        col.addView(bottomBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58)));
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF0F172A);
@@ -82,7 +129,28 @@ public class MainActivity extends Activity {
 
         buildErrorBox();
         root.addView(errorBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        setContentView(root);
+
+        buildSplash();
+        outer.addView(splash, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        final View decor = outer;
+        decor.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                Rect r = new Rect();
+                decor.getWindowVisibleDisplayFrame(r);
+                boolean keyboard = decor.getRootView().getHeight() - r.height() > dp(150);
+                if (keyboard && bottomBar.getVisibility() == View.VISIBLE) {
+                    bottomBar.setVisibility(View.GONE);
+                } else if (!keyboard && bottomBar.getVisibility() == View.GONE && wantBar) {
+                    bottomBar.setVisibility(View.VISIBLE);
+                }
+            }
+        });
+
+        buildTabs(false, "/");
+
+        setContentView(outer);
 
         setupWebView();
 
@@ -147,6 +215,147 @@ public class MainActivity extends Activity {
         web.loadUrl(u);
     }
 
+
+    private boolean wantBar = true;
+
+    private void buildSplash() {
+        splash = new FrameLayout(this);
+        splash.setBackgroundColor(0xFF0F172A);
+        splash.setClickable(true);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        ImageView logo = new ImageView(this);
+        logo.setImageResource(R.mipmap.ic_launcher);
+        box.addView(logo, new LinearLayout.LayoutParams(dp(96), dp(96)));
+        TextView name = new TextView(this);
+        name.setText(R.string.app_name);
+        name.setTextColor(Color.WHITE);
+        name.setTextSize(26);
+        name.setTypeface(name.getTypeface(), android.graphics.Typeface.BOLD);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        np.topMargin = dp(14);
+        box.addView(name, np);
+        ProgressBar pb = new ProgressBar(this);
+        pb.setIndeterminateTintList(ColorStateList.valueOf(C_ON));
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(dp(28), dp(28));
+        pp.topMargin = dp(26);
+        box.addView(pb, pp);
+        splash.addView(box, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        ui.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                hideSplash();
+            }
+        }, 9000);
+    }
+
+    private void hideSplash() {
+        if (splashGone || splash == null) {
+            return;
+        }
+        splashGone = true;
+        AlphaAnimation fade = new AlphaAnimation(1f, 0f);
+        fade.setDuration(260);
+        fade.setAnimationListener(new Animation.AnimationListener() {
+            public void onAnimationStart(Animation a) { }
+            public void onAnimationRepeat(Animation a) { }
+            public void onAnimationEnd(Animation a) {
+                splash.setVisibility(View.GONE);
+            }
+        });
+        splash.startAnimation(fade);
+    }
+
+    private void buildTabs(boolean admin, String path) {
+        adminMode = admin;
+        Object[][] tabs = admin ? ADMIN_TABS : STORE_TABS;
+        bottomBar.removeAllViews();
+        int active = -1;
+        int best = -1;
+        for (int i = 0; i < tabs.length; i++) {
+            String prefix = (String) tabs[i][3];
+            boolean hit = prefix.equals("/") ? (path.equals("/") || path.equals("/index.html") || path.equals("/index")) : path.startsWith(prefix);
+            if (hit && prefix.length() > best) {
+                best = prefix.length();
+                active = i;
+            }
+        }
+        for (int i = 0; i < tabs.length; i++) {
+            final String url = BuildConfig.SITE_URL.replaceAll("/+$", "") + (String) tabs[i][2];
+            int color = i == active ? C_ON : C_OFF;
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER);
+            ImageView ic = new ImageView(this);
+            ic.setImageResource((Integer) tabs[i][1]);
+            ic.setColorFilter(color);
+            item.addView(ic, new LinearLayout.LayoutParams(dp(24), dp(24)));
+            TextView tv = new TextView(this);
+            tv.setText((String) tabs[i][0]);
+            tv.setTextColor(color);
+            tv.setTextSize(11);
+            tv.setSingleLine(true);
+            if (i == active) {
+                tv.setTypeface(tv.getTypeface(), android.graphics.Typeface.BOLD);
+            }
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tp.topMargin = dp(2);
+            item.addView(tv, tp);
+            item.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    hasError = false;
+                    errorBox.setVisibility(View.GONE);
+                    web.loadUrl(url);
+                }
+            });
+            bottomBar.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        }
+    }
+
+    /** Switches the bar between store tabs and admin tabs, and hides it on full-screen editors. */
+    private void syncBar(String url) {
+        if (url == null) {
+            return;
+        }
+        String path = Uri.parse(url).getPath();
+        if (path == null || path.length() == 0) {
+            path = "/";
+        }
+        boolean admin = path.startsWith("/admin");
+        buildTabs(admin, path);
+        wantBar = !(path.startsWith("/admin/ai-generator") || path.startsWith("/admin/page-builder"));
+        bottomBar.setVisibility(wantBar ? View.VISIBLE : View.GONE);
+    }
+
+    /** Pull down at the top of a page to refresh, like a native app. */
+    private void setupPullToRefresh() {
+        web.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        pullY = web.getScrollY() == 0 ? e.getY() : -1;
+                        break;
+                    case MotionEvent.ACTION_UP:
+                        if (pullY >= 0 && web.getScrollY() == 0 && e.getY() - pullY > dp(130)) {
+                            bar.setVisibility(View.VISIBLE);
+                            web.reload();
+                        }
+                        pullY = -1;
+                        break;
+                    case MotionEvent.ACTION_CANCEL:
+                        pullY = -1;
+                        break;
+                    default:
+                        break;
+                }
+                return false;
+            }
+        });
+    }
+
     /* ------------------------------------------------------------------------------------------------ webview */
     private void setupWebView() {
         WebSettings s = web.getSettings();
@@ -171,6 +380,8 @@ public class MainActivity extends Activity {
         cm.setAcceptCookie(true);
         cm.setAcceptThirdPartyCookies(web, true);            /* stays signed in (customer and admin) between app launches */
 
+        setupPullToRefresh();
+
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -183,7 +394,14 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+                syncBar(url);
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
+                hideSplash();
+                syncBar(url);
                 bar.setVisibility(View.GONE);
                 if (!hasError) {
                     errorBox.setVisibility(View.GONE);
@@ -197,6 +415,7 @@ public class MainActivity extends Activity {
                     hasError = true;
                     failedUrl = request.getUrl().toString();
                     errorBox.setVisibility(View.VISIBLE);
+                    hideSplash();
                 }
             }
         });
@@ -424,7 +643,14 @@ public class MainActivity extends Activity {
             errorBox.setVisibility(View.GONE);
             web.goBack();
         } else {
-            super.onBackPressed();
+            String cur = web.getUrl() == null ? "" : web.getUrl();
+            String p = Uri.parse(cur).getPath();
+            boolean home = p == null || p.equals("/") || p.equals("/index.html");
+            if (!home) {
+                web.loadUrl(BuildConfig.SITE_URL);      /* first back goes Home, second back leaves the app */
+            } else {
+                super.onBackPressed();
+            }
         }
     }
 
