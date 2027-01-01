@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="admin" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_admin" android:shortcutLongLabel="@string/sc_admin">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.shophub.app"
+            android:targetClass="com.shophub.app.MainActivity" android:data="https://shopshub.free.je/admin/" />
+    </shortcut>
+    <shortcut android:shortcutId="orders" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_orders" android:shortcutLongLabel="@string/sc_orders">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.shophub.app"
+            android:targetClass="com.shophub.app.MainActivity" android:data="https://shopshub.free.je/admin/orders" />
+    </shortcut>
+    <shortcut android:shortcutId="inbox" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_inbox" android:shortcutLongLabel="@string/sc_inbox">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.shophub.app"
+            android:targetClass="com.shophub.app.MainActivity" android:data="https://shopshub.free.je/admin/messages" />
+    </shortcut>
+    <shortcut android:shortcutId="addproduct" android:enabled="true" android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/sc_add" android:shortcutLongLabel="@string/sc_add">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.shophub.app"
+            android:targetClass="com.shophub.app.MainActivity" android:data="https://shopshub.free.je/admin/add-product" />
+    </shortcut>
+</shortcuts>

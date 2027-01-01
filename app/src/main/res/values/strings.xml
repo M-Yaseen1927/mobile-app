@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ShopHub</string>
+    <string name="sc_admin">Admin Panel</string>
+    <string name="sc_orders">Orders</string>
+    <string name="sc_inbox">Support Inbox</string>
+    <string name="sc_add">Add Product</string>
+    <string name="offline_title">No connection</string>
+    <string name="offline_text">ShopHub could not be reached. Check your internet and try again.</string>
+    <string name="retry">Try again</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="saved_dl">Download started</string>
+    <string name="no_chooser">Cannot open the file picker</string>
+    <string name="no_app">No app found to open this link</string>
+</resources>

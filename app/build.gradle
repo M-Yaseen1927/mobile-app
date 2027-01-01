@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+/* >>> the ONLY place to change when the site moves to another domain (also edit res/xml/shortcuts.xml, see README) <<< */
+def SITE_HOST = "shopshub.free.je"
+
+android {
+    namespace 'com.shophub.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.shophub.app"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+        buildConfigField "String", "SITE_HOST", "\"${SITE_HOST}\""
+        buildConfigField "String", "SITE_URL", "\"https://${SITE_HOST}/\""
+        manifestPlaceholders = [siteHost: SITE_HOST]
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            /* signed with the debug key so the release APK also installs directly; use your own keystore for the Play Store */
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
